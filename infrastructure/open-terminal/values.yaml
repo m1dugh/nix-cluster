@@ -4,8 +4,8 @@
 # volume. Register each machine in Open WebUI under Integrations > Machines
 # with URL http://open-terminal-<name>.open-webui.svc:8000.
 image:
-  # open-terminal 0.19.1; arm64 + amd64 index digest of the :agents tag.
-  tag: agents@sha256:1beab0c2b072ca8e478d634e6b7d7d33d9375a4e9eaae6fd4f89c67fadb06f3b
+  # Pinned release of the `agents` variant (ships Claude Code); needs >= 0.19.0.
+  tag: 0.19.1-agents
 
 machines:
   - name: general
