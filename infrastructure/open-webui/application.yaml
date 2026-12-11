@@ -1,0 +1,30 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: open-webui
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: ghcr.io/open-webui/helm-charts
+      chart: open-webui
+      targetRevision: 19.0.0
+      helm:
+        valueFiles:
+          - $values/infrastructure/open-webui/values.yaml
+    - repoURL: https://github.com/m1dugh/nix-cluster.git
+      targetRevision: main
+      ref: values
+    - repoURL: https://github.com/m1dugh/nix-cluster.git
+      targetRevision: main
+      path: infrastructure/open-webui
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: open-webui
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

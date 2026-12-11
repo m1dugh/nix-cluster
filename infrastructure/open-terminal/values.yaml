@@ -1,0 +1,28 @@
+# Open Terminal machines for Open WebUI (chart: charts/open-terminal). Each
+# machine is its own pod/volume/API key/Claude login. Log in once per machine
+# by running `claude` in its terminal; the login persists on the machine's
+# volume. Register each machine in Open WebUI under Integrations > Machines
+# with URL http://open-terminal-<name>.open-webui.svc:8000.
+image:
+  # open-terminal 0.19.1; arm64 + amd64 index digest of the :agents tag.
+  tag: agents@sha256:1beab0c2b072ca8e478d634e6b7d7d33d9375a4e9eaae6fd4f89c67fadb06f3b
+
+machines:
+  - name: general
+    persistence:
+      size: 8Gi
+  - name: bug-bounty
+    persistence:
+      size: 20Gi
+    # REPO_URL is a placeholder secret in Vault (infra/open-terminal/bug-bounty,
+    # property repo-url); it may embed an access token for a private repo.
+    initScript: |
+      set -eu
+      mkdir -p "$HOME/work"
+      [ -d "$HOME/work/target/.git" ] || git clone "$REPO_URL" "$HOME/work/target"
+    externalSecret:
+      data:
+        - secretKey: REPO_URL
+          remoteRef:
+            key: open-terminal/bug-bounty
+            property: repo-url
