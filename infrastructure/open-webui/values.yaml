@@ -54,7 +54,7 @@ extraEnvVars:
     value: pending
   # Vault OIDC client id (not a secret): the id of identity/oidc/client/open-webui.
   - name: OAUTH_CLIENT_ID
-    value: REPLACE_WITH_VAULT_OIDC_CLIENT_ID
+    value: eTTJPHaI9GjwsdR4qBV9KzpEyvk2kaBa
   - name: OPENID_PROVIDER_URL
     value: https://vault.int.midugh.fr/v1/identity/oidc/provider/default/.well-known/openid-configuration
   - name: OAUTH_PROVIDER_NAME
