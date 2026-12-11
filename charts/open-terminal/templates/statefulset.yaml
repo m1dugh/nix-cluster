@@ -4,16 +4,14 @@
 {{- $name := include "open-terminal.machineName" $ctx }}
 ---
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
 metadata:
   name: {{ $name }}
   labels:
     {{- include "open-terminal.labels" $ctx | nindent 4 }}
 spec:
   replicas: 1
-  # The home volume is ReadWriteOnce, so the old pod must release it first.
-  strategy:
-    type: Recreate
+  serviceName: {{ $name }}
   selector:
     matchLabels:
       {{- include "open-terminal.selectorLabels" $ctx | nindent 6 }}
@@ -107,14 +105,26 @@ spec:
           volumeMounts:
             - name: home
               mountPath: /home/user
+      {{- if $m.initScript }}
       volumes:
-        - name: home
-          persistentVolumeClaim:
-            claimName: {{ $name }}
-        {{- if $m.initScript }}
         - name: init
           configMap:
             name: {{ $name }}-init
             defaultMode: 365 # 0555
+      {{- end }}
+  # The home volume is per machine and survives pod and StatefulSet deletion.
+  volumeClaimTemplates:
+    - metadata:
+        name: home
+        labels:
+          {{- include "open-terminal.selectorLabels" $ctx | nindent 10 }}
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        {{- with ($m.persistence.storageClass | default $.Values.storageClass) }}
+        storageClassName: {{ . }}
         {{- end }}
+        resources:
+          requests:
+            storage: {{ $m.persistence.size }}
 {{- end }}

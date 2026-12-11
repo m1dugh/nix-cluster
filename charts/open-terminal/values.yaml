@@ -1,6 +1,6 @@
 # Default values for open-terminal.
 #
-# Every entry of `machines` renders its own Deployment, Service, PVC,
+# Every entry of `machines` renders its own StatefulSet (with its home volume), Service,
 # ExternalSecret, NetworkPolicy and (optionally) init-script ConfigMap, all
 # named `<release>-<machine name>`.
 
