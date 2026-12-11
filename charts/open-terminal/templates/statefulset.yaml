@@ -66,6 +66,9 @@ spec:
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
+              # The image's python3-ot carries the file capability cap_setgid=ep;
+              # without SETGID in the bounding set exec fails with EPERM (exit 126).
+              add: ["SETGID"]
           ports:
             - name: http
               containerPort: 8000

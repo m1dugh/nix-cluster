@@ -788,6 +788,11 @@ instruction above.
     {{identity.entity.metadata.email}}}'` with the entity's `email`
     metadata set. Password signup is off and new accounts default to
     `pending`; the first OIDC login becomes admin.
+  - The Open Terminal container keeps `SETGID` (`drop: ALL` + `add:
+    [SETGID]`): the image's `python3-ot` has the file capability
+    `cap_setgid=ep`, so dropping every capability makes exec fail with
+    `bad interpreter: Operation not permitted` (exit 126). Verified locally
+    with the same flags; `allowPrivilegeEscalation: false` is fine.
   - Unverified until first deploy: `claude` present in the arm64 image,
     whether MCP servers enabled in Open WebUI reach Claude Code and
     whether Open Terminal needs a route back to Open WebUI, long agent
