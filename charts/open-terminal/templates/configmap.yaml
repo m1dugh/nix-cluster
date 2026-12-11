@@ -1,0 +1,15 @@
+{{- range $machine := .Values.machines }}
+{{- $m := include "open-terminal.machine" (dict "root" $ "machine" $machine) | fromYaml }}
+{{- if $m.initScript }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "open-terminal.machineName" (dict "root" $ "machine" $m) }}-init
+  labels:
+    {{- include "open-terminal.labels" (dict "root" $ "machine" $m) | nindent 4 }}
+data:
+  init.sh: |
+    {{- $m.initScript | nindent 4 }}
+{{- end }}
+{{- end }}

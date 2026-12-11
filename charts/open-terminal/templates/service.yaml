@@ -1,0 +1,19 @@
+{{- range $machine := .Values.machines }}
+{{- $m := include "open-terminal.machine" (dict "root" $ "machine" $machine) | fromYaml }}
+{{- $ctx := dict "root" $ "machine" $m }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "open-terminal.machineName" $ctx }}
+  labels:
+    {{- include "open-terminal.labels" $ctx | nindent 4 }}
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+  selector:
+    {{- include "open-terminal.selectorLabels" $ctx | nindent 4 }}
+{{- end }}
