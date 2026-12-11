@@ -14,17 +14,8 @@ machines:
   - name: bug-bounty
     persistence:
       size: 20Gi
-    env:
-      REPO_URL: https://github.com/m1dugh/bug-bounty-ai.git
     # GITHUB_TOKEN comes from Vault (infra/open-terminal/bug-bounty, property
-    # github-token). The git credential helper reads it from the environment
-    # at use time, so the token is never written to disk or to .git/config.
-    initScript: |
-      set -eu
-      git config --global credential.https://github.com.helper \
-        '!f() { echo username=x-access-token; echo "password=${GITHUB_TOKEN}"; }; f'
-      mkdir -p "$HOME/work"
-      [ -d "$HOME/work/bug-bounty-ai/.git" ] || git clone "$REPO_URL" "$HOME/work/bug-bounty-ai"
+    # github-token) and is available as an environment variable in the terminal.
     externalSecret:
       data:
         - secretKey: GITHUB_TOKEN
