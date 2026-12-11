@@ -15,9 +15,6 @@ spec:
     - repoURL: https://github.com/m1dugh/nix-cluster.git
       targetRevision: main
       ref: values
-    - repoURL: https://github.com/m1dugh/nix-cluster.git
-      targetRevision: main
-      path: infrastructure/open-webui
   destination:
     server: https://kubernetes.default.svc
     namespace: open-webui

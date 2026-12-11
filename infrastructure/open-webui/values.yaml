@@ -36,19 +36,12 @@ route:
       namespace: gateway-system
       sectionName: https
 
-# Vault OIDC (confidential client: Open WebUI exchanges the code server-side).
-# client-id/client-secret come from the open-webui-oidc ExternalSecret.
+# Vault OIDC as a public client: PKCE (S256) and no client secret, like ArgoCD.
+# The chart's sso.oidc block requires a client secret, so the OIDC variables
+# are set directly in extraEnvVars below.
 sso:
   enabled: true
   enableSignup: true
-  oidc:
-    enabled: true
-    providerName: Vault
-    providerUrl: https://vault.int.midugh.fr/v1/identity/oidc/provider/default/.well-known/openid-configuration
-    clientExistingSecret: open-webui-oidc
-    clientIdExistingSecretKey: client-id
-    clientExistingSecretKey: client-secret
-    scopes: openid email profile groups
 
 extraEnvVars:
   # The chart derives http:// from the route; the OIDC redirect URI must be https.
@@ -59,6 +52,19 @@ extraEnvVars:
     value: "false"
   - name: DEFAULT_USER_ROLE
     value: pending
+  # Vault OIDC client id (not a secret): the id of identity/oidc/client/open-webui.
+  - name: OAUTH_CLIENT_ID
+    value: REPLACE_WITH_VAULT_OIDC_CLIENT_ID
+  - name: OPENID_PROVIDER_URL
+    value: https://vault.int.midugh.fr/v1/identity/oidc/provider/default/.well-known/openid-configuration
+  - name: OAUTH_PROVIDER_NAME
+    value: Vault
+  - name: OAUTH_SCOPES
+    value: openid email profile groups
+  - name: OAUTH_CODE_CHALLENGE_METHOD
+    value: S256
+  - name: OAUTH_TOKEN_ENDPOINT_AUTH_METHOD
+    value: none
   # Needed for the Machines integration (Open Terminal).
   - name: ENABLE_TOOL_SERVERS
     value: "true"
