@@ -751,6 +751,45 @@ instruction above.
   - The chart's images are pinned to specific tags (never `latest`):
     with `imagePullPolicy: IfNotPresent`, a mutable tag can be served
     from a stale node-cached image.
+- **`open-webui` + `open-terminal`** — added, not yet deployed/confirmed.
+  Open WebUI (`infrastructure/open-webui/`, case 3, OCI chart
+  `ghcr.io/open-webui/helm-charts`, pinned `19.0.0`) is the chat frontend
+  only (no Ollama/Pipelines/Tika, no OpenAI-style connection); models are
+  the built-in `claude-code/` agents of Open Terminal's `:agents` image,
+  which ships Claude Code. `infrastructure/open-terminal/` deploys the
+  repo-authored `charts/open-terminal` chart: one pod/PVC/API key/Claude
+  login per entry of `machines:` (per-machine init script, ExternalSecret
+  mounted via `envFrom`, optional extra packages), plus a chart-level
+  `extraManifests`. Both live in the `open-webui` namespace.
+  - Claude login is interactive (`claude` in each machine's terminal, kept
+    on its PVC). No `CLAUDE_CODE_OAUTH_TOKEN`: credentials from
+    `claude auth login` rotate their refresh token, so a Vault copy goes
+    stale and shared copies are reported to invalidate each other.
+  - `:agents` image pinned by index digest (open-terminal 0.19.1, has
+    arm64). Claude-code agent chats need Open Terminal >= 0.19.0.
+  - Manual steps (not tracked by this repo): write
+    `infra/open-webui/oidc` (`client-id`, `client-secret`) and each
+    machine's `infra/open-terminal/<machine>` (`api-key` + any init
+    secrets) in Vault; create the Vault OIDC client (below); log into
+    Claude in each machine; add each machine in Open WebUI under
+    Integrations > Machines (URL
+    `http://open-terminal-<name>.open-webui.svc:8000`, Bearer key).
+  - Open WebUI's Vault OIDC client differs from the ArgoCD reference
+    pattern: it is **confidential** (Open WebUI exchanges the code
+    server-side), `vault write identity/oidc/client/open-webui
+    client_type=confidential redirect_uris=
+    https://open-webui.int.midugh.fr/oauth/oidc/callback
+    assignments=<admin assignment> key=<key>`, secret stored in Vault KV.
+    Open WebUI needs an `email` claim: the shared provider must also list
+    an `email` (and `profile`) scope, e.g. `vault write
+    identity/oidc/scope/email template='{"email":
+    {{identity.entity.metadata.email}}}'` with the entity's `email`
+    metadata set. Password signup is off and new accounts default to
+    `pending`; the first OIDC login becomes admin.
+  - Unverified until first deploy: `claude` present in the arm64 image,
+    whether MCP servers enabled in Open WebUI reach Claude Code and
+    whether Open Terminal needs a route back to Open WebUI, long agent
+    chats through nginx-gateway-fabric's default proxy timeouts.
 
 ### Netboot (RPi4 -> Talos) — PARKED, not removed
 
