@@ -1,0 +1,6 @@
+apiVersion: v2
+name: open-terminal
+description: One Open Terminal (agents image, ships Claude Code) pod per entry in `machines`, for Open WebUI
+type: application
+version: 0.1.0
+appVersion: "agents"

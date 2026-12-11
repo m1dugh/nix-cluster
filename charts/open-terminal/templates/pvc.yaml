@@ -1,0 +1,20 @@
+{{- range $machine := .Values.machines }}
+{{- $m := include "open-terminal.machine" (dict "root" $ "machine" $machine) | fromYaml }}
+{{- $ctx := dict "root" $ "machine" $m }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "open-terminal.machineName" $ctx }}
+  labels:
+    {{- include "open-terminal.labels" $ctx | nindent 4 }}
+spec:
+  accessModes:
+    - ReadWriteOnce
+  {{- with ($m.persistence.storageClass | default $.Values.storageClass) }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ $m.persistence.size }}
+{{- end }}

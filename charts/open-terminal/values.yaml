@@ -1,0 +1,85 @@
+# Default values for open-terminal.
+#
+# Every entry of `machines` renders its own Deployment, Service, PVC,
+# ExternalSecret, NetworkPolicy and (optionally) init-script ConfigMap, all
+# named `<release>-<machine name>`.
+
+image:
+  # The `agents` variant ships Claude Code (and Codex).
+  repository: ghcr.io/open-webui/open-terminal
+  tag: agents
+  pullPolicy: IfNotPresent
+
+nameOverride: ""
+
+# Pod labels of Open WebUI. The per-machine NetworkPolicy only admits
+# ingress from pods matching these labels, in the release namespace.
+openWebuiSelector:
+  app.kubernetes.io/instance: open-webui
+  app.kubernetes.io/component: open-webui
+
+# StorageClass used for machine volumes unless a machine sets its own.
+# Empty uses the cluster default.
+storageClass: ""
+
+# Defaults for the ExternalSecret every machine gets.
+externalSecretDefaults:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: vault-infra
+    kind: ClusterSecretStore
+
+# Defaults merged under every entry of `machines` (deep merge, the machine's
+# own keys win).
+machineDefaults:
+  persistence:
+    size: 8Gi
+    # Falls back to the chart-level `storageClass`.
+    storageClass: ""
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "2"
+      memory: 2Gi
+
+# Machines to deploy. Each entry (only `name` is required):
+#
+#   - name: bug-bounty
+#     persistence:
+#       size: 20Gi
+#       storageClass: ""
+#     resources: {}            # merged over machineDefaults.resources
+#     # Bash script run once per pod start in an initContainer, as the image's
+#     # non-root user, with the home volume at /home/user and the machine's
+#     # Secret in the environment. Keep it idempotent. A non-zero exit blocks
+#     # the pod from starting. Changing it rolls the pod.
+#     initScript: |
+#       [ -d "$HOME/work/target/.git" ] || git clone "$REPO_URL" "$HOME/work/target"
+#     # Packages installed by Open Terminal at every container start
+#     # (OPEN_TERMINAL_PACKAGES / _PIP_PACKAGES / _NPM_PACKAGES).
+#     packages: []
+#     pipPackages: []
+#     npmPackages: []
+#     env: {}                  # plain extra environment variables
+#     externalSecret:
+#       # ESO `data` entries. OPEN_TERMINAL_API_KEY is always added, read from
+#       # Vault key `open-terminal/<machine name>`, property `api-key`, unless
+#       # an entry here already sets that secretKey.
+#       data:
+#         - secretKey: REPO_URL
+#           remoteRef: { key: open-terminal/bug-bounty, property: repo-url }
+#       dataFrom: []           # optional ESO `dataFrom` entries
+#       refreshInterval: 1h    # optional, overrides externalSecretDefaults
+#       secretStoreRef: {}     # optional, overrides externalSecretDefaults
+#
+# The Secret created by the ExternalSecret is always mounted with `envFrom` into
+# both the initContainer and the main container. envFrom is read when the
+# container starts, so a changed secret only takes effect after a pod restart.
+machines: []
+
+# Extra manifests rendered with the release. Each item is either a map or a
+# (multi-line) string, and both are passed through `tpl`, so they can use
+# {{ .Release.Name }}, {{ .Release.Namespace }}, {{ .Values.* }}.
+extraManifests: []

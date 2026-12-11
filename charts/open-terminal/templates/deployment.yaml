@@ -1,0 +1,120 @@
+{{- range $machine := .Values.machines }}
+{{- $m := include "open-terminal.machine" (dict "root" $ "machine" $machine) | fromYaml }}
+{{- $ctx := dict "root" $ "machine" $m }}
+{{- $name := include "open-terminal.machineName" $ctx }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "open-terminal.labels" $ctx | nindent 4 }}
+spec:
+  replicas: 1
+  # The home volume is ReadWriteOnce, so the old pod must release it first.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "open-terminal.selectorLabels" $ctx | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        # Rolls the pod when the init script changes. Secret changes are not
+        # tracked: envFrom is read at container start, so restart the pod.
+        checksum/init: {{ $m.initScript | default "" | sha256sum }}
+      labels:
+        {{- include "open-terminal.labels" $ctx | nindent 8 }}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      {{- if $m.initScript }}
+      initContainers:
+        - name: init
+          image: "{{ $.Values.image.repository }}:{{ $.Values.image.tag }}"
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          command: ["bash", "-e", "/init/init.sh"]
+          workingDir: /home/user
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          envFrom:
+            - secretRef:
+                name: {{ $name }}
+          {{- with $m.env }}
+          env:
+            {{- range $k, $v := . }}
+            - name: {{ $k }}
+              value: {{ $v | quote }}
+            {{- end }}
+          {{- end }}
+          volumeMounts:
+            - name: home
+              mountPath: /home/user
+            - name: init
+              mountPath: /init
+      {{- end }}
+      containers:
+        - name: open-terminal
+          image: "{{ $.Values.image.repository }}:{{ $.Values.image.tag }}"
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - secretRef:
+                name: {{ $name }}
+          {{- if or $m.packages $m.pipPackages $m.npmPackages $m.env }}
+          env:
+            {{- with $m.packages }}
+            - name: OPEN_TERMINAL_PACKAGES
+              value: {{ join " " . | quote }}
+            {{- end }}
+            {{- with $m.pipPackages }}
+            - name: OPEN_TERMINAL_PIP_PACKAGES
+              value: {{ join " " . | quote }}
+            {{- end }}
+            {{- with $m.npmPackages }}
+            - name: OPEN_TERMINAL_NPM_PACKAGES
+              value: {{ join " " . | quote }}
+            {{- end }}
+            {{- range $k, $v := $m.env }}
+            - name: {{ $k }}
+              value: {{ $v | quote }}
+            {{- end }}
+          {{- end }}
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 30
+          resources:
+            {{- toYaml $m.resources | nindent 12 }}
+          volumeMounts:
+            - name: home
+              mountPath: /home/user
+      volumes:
+        - name: home
+          persistentVolumeClaim:
+            claimName: {{ $name }}
+        {{- if $m.initScript }}
+        - name: init
+          configMap:
+            name: {{ $name }}-init
+            defaultMode: 365 # 0555
+        {{- end }}
+{{- end }}
