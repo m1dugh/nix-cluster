@@ -1,0 +1,64 @@
+# Open WebUI is the chat frontend only: no bundled Ollama/Pipelines/Tika, and
+# no OpenAI-style connection. Models are the built-in `claude-code/` agents
+# exposed by the Open Terminal machines (see infrastructure/open-terminal/).
+ollama:
+  enabled: false
+pipelines:
+  enabled: false
+tika:
+  enabled: false
+enableOpenaiApi: false
+
+# Single replica: the in-memory websocket manager is enough, no Redis.
+websocket:
+  enabled: true
+  manager: ""
+  redis:
+    enabled: false
+
+persistence:
+  enabled: true
+  size: 5Gi
+
+resources:
+  requests:
+    cpu: 200m
+    memory: 768Mi
+  limits:
+    memory: 2Gi
+
+route:
+  enabled: true
+  hostnames:
+    - open-webui.int.midugh.fr
+  parentRefs:
+    - name: private-gateway
+      namespace: gateway-system
+      sectionName: https
+
+# Vault OIDC (confidential client: Open WebUI exchanges the code server-side).
+# client-id/client-secret come from the open-webui-oidc ExternalSecret.
+sso:
+  enabled: true
+  enableSignup: true
+  oidc:
+    enabled: true
+    providerName: Vault
+    providerUrl: https://vault.int.midugh.fr/v1/identity/oidc/provider/default/.well-known/openid-configuration
+    clientExistingSecret: open-webui-oidc
+    clientIdExistingSecretKey: client-id
+    clientExistingSecretKey: client-secret
+    scopes: openid email profile groups
+
+extraEnvVars:
+  # The chart derives http:// from the route; the OIDC redirect URI must be https.
+  - name: WEBUI_URL
+    value: https://open-webui.int.midugh.fr
+  # Password signup stays off; accounts are only created through Vault OIDC.
+  - name: ENABLE_SIGNUP
+    value: "false"
+  - name: DEFAULT_USER_ROLE
+    value: pending
+  # Needed for the Machines integration (Open Terminal).
+  - name: ENABLE_TOOL_SERVERS
+    value: "true"

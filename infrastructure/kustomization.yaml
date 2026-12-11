@@ -11,6 +11,8 @@ resources:
   - longhorn/application.yaml
   - metrics-server.yaml
   - nginx-gateway-fabric/application.yaml
+  - open-terminal/application.yaml
+  - open-webui/application.yaml
   - server-browser/application.yaml
   - vault/application.yaml
 
