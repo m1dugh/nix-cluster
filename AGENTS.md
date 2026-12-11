@@ -752,7 +752,7 @@ instruction above.
     with `imagePullPolicy: IfNotPresent`, a mutable tag can be served
     from a stale node-cached image.
 - **`open-webui` + `open-terminal`** — added, not yet deployed/confirmed.
-  Open WebUI (`infrastructure/open-webui/`, case 3, OCI chart
+  Open WebUI (`infrastructure/open-webui/`, case 2, OCI chart
   `ghcr.io/open-webui/helm-charts`, pinned `19.0.0`) is the chat frontend
   only (no Ollama/Pipelines/Tika, no OpenAI-style connection); models are
   the built-in `claude-code/` agents of Open Terminal's `:agents` image,
@@ -768,18 +768,19 @@ instruction above.
   - `:agents` image pinned by index digest (open-terminal 0.19.1, has
     arm64). Claude-code agent chats need Open Terminal >= 0.19.0.
   - Manual steps (not tracked by this repo): write
-    `infra/open-webui/oidc` (`client-id`, `client-secret`) and each
-    machine's `infra/open-terminal/<machine>` (`api-key` + any init
-    secrets) in Vault; create the Vault OIDC client (below); log into
+    each machine's `infra/open-terminal/<machine>` (`api-key` + any init
+    secrets) in Vault; create the Vault OIDC client (below) and put its id
+    in `infrastructure/open-webui/values.yaml` (`sso.oidc.clientId`); log into
     Claude in each machine; add each machine in Open WebUI under
     Integrations > Machines (URL
     `http://open-terminal-<name>.open-webui.svc:8000`, Bearer key).
-  - Open WebUI's Vault OIDC client differs from the ArgoCD reference
-    pattern: it is **confidential** (Open WebUI exchanges the code
-    server-side), `vault write identity/oidc/client/open-webui
-    client_type=confidential redirect_uris=
+  - Open WebUI's Vault OIDC client follows the ArgoCD reference pattern: a
+    **public** client, PKCE only, no client secret (`OAUTH_CODE_CHALLENGE_METHOD=S256`
+    and `OAUTH_TOKEN_ENDPOINT_AUTH_METHOD=none`; Open WebUI 0.14.0 registers
+    the provider when a client id and a PKCE method are set), `vault write
+    identity/oidc/client/open-webui client_type=public redirect_uris=
     https://open-webui.int.midugh.fr/oauth/oidc/callback
-    assignments=<admin assignment> key=<key>`, secret stored in Vault KV.
+    assignments=<admin assignment> key=<key>`.
     Open WebUI needs an `email` claim: the shared provider must also list
     an `email` (and `profile`) scope, e.g. `vault write
     identity/oidc/scope/email template='{"email":
