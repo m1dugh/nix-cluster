@@ -765,8 +765,9 @@ instruction above.
     on its PVC). No `CLAUDE_CODE_OAUTH_TOKEN`: credentials from
     `claude auth login` rotate their refresh token, so a Vault copy goes
     stale and shared copies are reported to invalidate each other.
-  - `:agents` image pinned by index digest (open-terminal 0.19.1, has
-    arm64). Claude-code agent chats need Open Terminal >= 0.19.0.
+  - `:agents` image pinned to the version tag `0.19.1-agents` (multi-arch,
+    has arm64; kubelet pulls it, no digest pin). Claude-code agent chats
+    need Open Terminal >= 0.19.0.
   - Manual steps (not tracked by this repo): write
     each machine's `infra/open-terminal/<machine>` (`api-key` + any init
     secrets) in Vault; create the Vault OIDC client (below) and put its id
