@@ -189,3 +189,27 @@ colmena apply --on cluster-router
 This builds the `nixosConfigurations.cluster-router`-equivalent closure
 (via `colmenaHive`) and activates it on the live host over SSH, using the
 `deployment.targetHost` / `deployment.targetUser` set in the flake.
+
+## Open WebUI and Open Terminal
+
+Chat UI at `https://open-webui.int.midugh.fr` (`private-gateway`, Vault OIDC
+login, namespace `open-webui`). The models are Claude Code agents running
+inside Open Terminal "machines" (`ghcr.io/open-webui/open-terminal:agents`),
+picked in a chat as `claude-code/...` after selecting a machine and a working
+folder. No Anthropic API key is used: each machine holds its own interactive
+Claude login on its volume.
+
+- Machines are declared in `infrastructure/open-terminal/values.yaml`
+  (`machines:` list, rendered by `charts/open-terminal`). Each gets its own
+  pod, volume, API key, optional init script (e.g. clone a repo) and an
+  ExternalSecret (`vault-infra`) mounted as `envFrom`. Machines are only
+  reachable from the Open WebUI pods (NetworkPolicy) and have no route on
+  the gateways.
+- A new machine needs: a values entry, its secrets in Vault under
+  `infra/open-terminal/<machine>` (`api-key` at minimum), a `claude` login in
+  its terminal, and registration in Open WebUI under Integrations > Machines.
+- To start a chat on a machine: new saved chat, cloud icon, pick the machine,
+  "Choose working directory", then a `claude-code/` model. A `CLAUDE.md` in the
+  chosen folder (or `~/.claude/CLAUDE.md`) is loaded by Claude Code as usual.
+- No port is published on `cluster-router`; the Published ports table is
+  unchanged.
