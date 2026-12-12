@@ -22,13 +22,17 @@ httpRoute:
   caido:
     hostname: caido-whatnot.bb.midugh.fr
 
-# No terminal.apiKey secret yet: open-terminal generates its API key at start
-# (see the container log). To pin it, add an ExternalSecret through
-# extraManifests (Vault `infra`, store `vault-infra`) and set
-# terminal.apiKey.existingSecret to it.
+# The open-terminal API key is shared by all bug bounty machines: Vault
+# infra/open-terminal/bug-bounty, property `api-key` (also the key of the
+# `bug-bounty` machine of the open-terminal app). Pulled by the `whatnot-api-key`
+# ExternalSecret below and mounted by the chart as a file
+# (OPEN_TERMINAL_API_KEY_FILE).
 
 # Sized for the RPi4 nodes (8Gi): Chrome is the heavy part.
 terminal:
+  apiKey:
+    existingSecret: whatnot-api-key
+    key: api-key
   extraEnv:
     - name: GIT_CONFIG_COUNT
       value: "1"
@@ -65,12 +69,28 @@ kasmvnc:
 persistence:
   size: 20Gi
 
-# GitHub token for cloning private repositories. It comes from Vault
+# GitHub token for cloning private repositories (and the API key above). It comes from Vault
 # (infra/open-terminal/bug-bounty, property github-token) through an
 # ExternalSecret, is mounted as a file, and git reads it at use time through a
 # credential helper (git config via GIT_CONFIG_* env, so nothing is written to
 # disk or to .git/config).
 extraManifests:
+  - apiVersion: external-secrets.io/v1
+    kind: ExternalSecret
+    metadata:
+      name: whatnot-api-key
+    spec:
+      refreshInterval: 1h
+      secretStoreRef:
+        kind: ClusterSecretStore
+        name: vault-infra
+      target:
+        name: whatnot-api-key
+      data:
+        - secretKey: api-key
+          remoteRef:
+            key: open-terminal/bug-bounty
+            property: api-key
   - apiVersion: external-secrets.io/v1
     kind: ExternalSecret
     metadata:

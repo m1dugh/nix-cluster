@@ -727,7 +727,7 @@ instruction above.
   `infrastructure/argocd/values.yaml`) is live-verified end-to-end — see
   "Vault OIDC setup (reference pattern)" above, for which this is the
   reference implementation.
-- **`bug-bounty-whatnot`** — added, not yet confirmed. Replaces the former
+- **`bug-bounty-whatnot`** — deployed and working. Replaces the former
   `server-browser` app (removed in two steps: a finalizer commit first so the
   Application deletion cascades, then the removal; its `chromium` namespace
   and 8Gi PVC were left in place). `infrastructure/bug-bounty-whatnot/` deploys
@@ -746,8 +746,10 @@ instruction above.
     decision none is authenticated at the gateway (private network); Caido runs
     in guest mode, so its UI/API has no login. Same exception category as
     Vault/Longhorn.
-  - No API-key secret yet: open-terminal generates its key at start (container
-    log); pin it later with an ExternalSecret via the chart's `extraManifests`.
+  - The open-terminal API key is shared by all bug bounty machines (Vault
+    `infra/open-terminal/bug-bounty`, property `api-key`, via the `whatnot-api-key`
+    ExternalSecret) and the GitHub token (`github-token`, same path) is mounted at
+    `/run/secrets/github/token` with a git credential helper for private clones.
   - Caido keeps no data across restarts (guest mode only supports temporary
     projects; `default` is recreated at each start).
 - **`open-webui` + `open-terminal`** — added, not yet deployed/confirmed.
