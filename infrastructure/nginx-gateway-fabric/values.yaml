@@ -28,6 +28,18 @@ gateways:
           allowedRoutes:
             namespaces:
               from: All
+        - name: bug-bounty
+          port: 443
+          protocol: HTTPS
+          hostname: "*.bb.midugh.fr"
+          tls:
+            mode: Terminate
+            certificateRefs:
+              - kind: Secret
+                name: bug-bounty-gateway-tls
+          allowedRoutes:
+            namespaces:
+              from: All
   - name: public-gateway
     annotations:
       cert-manager.io/cluster-issuer: letsencrypt-cloudflare
