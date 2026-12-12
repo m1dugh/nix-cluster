@@ -29,6 +29,13 @@ httpRoute:
 
 # Sized for the RPi4 nodes (8Gi): Chrome is the heavy part.
 terminal:
+  extraEnv:
+    - name: GIT_CONFIG_COUNT
+      value: "1"
+    - name: GIT_CONFIG_KEY_0
+      value: credential.https://github.com.helper
+    - name: GIT_CONFIG_VALUE_0
+      value: '!f() { echo username=x-access-token; echo "password=$(cat /run/secrets/github/token)"; }; f'
   resources:
     requests:
       cpu: 250m
@@ -57,3 +64,35 @@ kasmvnc:
 
 persistence:
   size: 20Gi
+
+# GitHub token for cloning private repositories. It comes from Vault
+# (infra/open-terminal/bug-bounty, property github-token) through an
+# ExternalSecret, is mounted as a file, and git reads it at use time through a
+# credential helper (git config via GIT_CONFIG_* env, so nothing is written to
+# disk or to .git/config).
+extraManifests:
+  - apiVersion: external-secrets.io/v1
+    kind: ExternalSecret
+    metadata:
+      name: whatnot-github
+    spec:
+      refreshInterval: 1h
+      secretStoreRef:
+        kind: ClusterSecretStore
+        name: vault-infra
+      target:
+        name: whatnot-github
+      data:
+        - secretKey: token
+          remoteRef:
+            key: open-terminal/bug-bounty
+            property: github-token
+
+extraMounts:
+  - name: github-token
+    mountPath: /run/secrets/github
+    readOnly: true
+    containers: [terminal]
+    volume:
+      secret:
+        secretName: whatnot-github
