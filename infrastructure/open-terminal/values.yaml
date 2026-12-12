@@ -14,6 +14,12 @@ machines:
   - name: bug-bounty
     persistence:
       size: 20Gi
+    # 4Gi / 2 CPU limits, same as the whatnot bug bounty machine (the default
+    # is 2 CPU / 2Gi); merged over machineDefaults.resources.
+    resources:
+      limits:
+        cpu: "2"
+        memory: 4Gi
     env:
       REPO_URL: https://github.com/m1dugh/bug-bounty-ai.git
     # GITHUB_TOKEN comes from Vault (infra/open-terminal/bug-bounty, property
