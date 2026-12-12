@@ -727,30 +727,29 @@ instruction above.
   `infrastructure/argocd/values.yaml`) is live-verified end-to-end — see
   "Vault OIDC setup (reference pattern)" above, for which this is the
   reference implementation.
-- `infrastructure/server-browser/` added (case 2: values-only subfolder)
-  deploying `github.com/m1dugh/server-browser`'s Helm chart (OCI repo
-  `ghcr.io/m1dugh/server-browser/charts`, chart `server-browser`, pinned
-  `targetRevision: 0.1.11`), into a dedicated `chromium` namespace. An
-  nginx sidecar in the pod fronts KasmVNC and the CDP debugger and injects
-  KasmVNC's internal credential, so no login is needed. Per explicit
-  decision the app is left **unauthenticated at the gateway** (same
-  exception category as Vault/Longhorn).
-  - `kasmvnc.enabled: true` with its own `HTTPRoute` on `private-gateway`
-    (`server-browser.int.midugh.fr`) for the interactive browser viewer.
-  - `chromium.debug.enabled: true` with its own `HTTPRoute` on
-    `private-gateway` (`server-browser-cdp.int.midugh.fr`) exposing the
-    CDP endpoint, per explicit decision (kept reachable outside the
-    cluster rather than ClusterIP-only, for external agent access).
-  - `persistence.enabled: true` (8Gi, default `longhorn` StorageClass) so
-    the chromium profile/session survives pod restarts.
-  - `chromium.resources` is set (requests 250m CPU / 1Gi, limits 2 CPU /
-    3Gi) to fit a few tabs on the RPi4 nodes.
-  - The chart deliberately deactivates KasmVNC's unused side services
-    (audio, audio input, gamepad, printer, webcam, smartcard, uploads) to
-    save resources and network exposure.
-  - The chart's images are pinned to specific tags (never `latest`):
-    with `imagePullPolicy: IfNotPresent`, a mutable tag can be served
-    from a stale node-cached image.
+- **`bug-bounty-whatnot`** — added, not yet confirmed. Replaces the former
+  `server-browser` app (removed in two steps: a finalizer commit first so the
+  Application deletion cascades, then the removal; its `chromium` namespace
+  and 8Gi PVC were left in place). `infrastructure/bug-bounty-whatnot/` deploys
+  the `bug-bounty-box` chart (`github.com/m1dugh/bug-bounty-box`, OCI repo
+  `ghcr.io/m1dugh/bug-bounty-box/charts`, pinned `0.1.13`, release `whatnot`)
+  into the `bug-bounty` namespace: one pod with open-terminal (Claude Code,
+  recon tools, Chrome via chrome-devtools-mcp), a Caido proxy and a KasmVNC
+  desktop. The namespace is owned by Argo CD (`CreateNamespace` +
+  `managedNamespaceMetadata`) and labelled
+  `pod-security.kubernetes.io/{enforce,audit,warn}: privileged` (Pod Security
+  uses labels, not annotations), because the terminal adds `NET_RAW` and an
+  init step runs as root.
+  - Routes on `private-gateway`'s `bug-bounty` listener (`*.bb.midugh.fr`,
+    one label only): `whatnot.bb.midugh.fr` (open-terminal API),
+    `desktop-whatnot.bb.midugh.fr`, `caido-whatnot.bb.midugh.fr`. Per explicit
+    decision none is authenticated at the gateway (private network); Caido runs
+    in guest mode, so its UI/API has no login. Same exception category as
+    Vault/Longhorn.
+  - No API-key secret yet: open-terminal generates its key at start (container
+    log); pin it later with an ExternalSecret via the chart's `extraManifests`.
+  - Caido keeps no data across restarts (guest mode only supports temporary
+    projects; `default` is recreated at each start).
 - **`open-webui` + `open-terminal`** — added, not yet deployed/confirmed.
   Open WebUI (`infrastructure/open-webui/`, case 2, OCI chart
   `ghcr.io/open-webui/helm-charts`, pinned `19.0.0`) is the chat frontend

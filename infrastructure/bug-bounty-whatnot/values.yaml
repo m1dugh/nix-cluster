@@ -1,0 +1,59 @@
+# Bug bounty machine `whatnot` (chart: github.com/m1dugh/bug-bounty-box).
+# One pod: open-terminal (Claude Code + recon tools + Chrome via
+# chrome-devtools-mcp), a Caido proxy, and a KasmVNC desktop.
+#
+# Served by private-gateway's `bug-bounty` listener (`*.bb.midugh.fr`, which
+# covers a single label, hence desktop-/caido- prefixes instead of subdomains).
+# Per explicit decision none of the routes is authenticated at the gateway
+# (private network); Caido runs in guest mode, so its route has no login at all.
+fullnameOverride: whatnot
+
+hostname: whatnot.bb.midugh.fr
+
+gateway:
+  name: private-gateway
+  namespace: gateway-system
+  sectionName: bug-bounty
+
+httpRoute:
+  enabled: true
+  desktop:
+    hostname: desktop-whatnot.bb.midugh.fr
+  caido:
+    hostname: caido-whatnot.bb.midugh.fr
+
+# No terminal.apiKey secret yet: open-terminal generates its API key at start
+# (see the container log). To pin it, add an ExternalSecret through
+# extraManifests (Vault `infra`, store `vault-infra`) and set
+# terminal.apiKey.existingSecret to it.
+
+# Sized for the RPi4 nodes (8Gi): Chrome is the heavy part.
+terminal:
+  resources:
+    requests:
+      cpu: 250m
+      memory: 1Gi
+    limits:
+      cpu: "2"
+      memory: 4Gi
+
+caido:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: "1"
+      memory: 512Mi
+
+kasmvnc:
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+
+persistence:
+  size: 20Gi

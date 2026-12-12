@@ -4,6 +4,7 @@ kind: Kustomization
 resources:
   - argocd/application.yaml
   - bootstrap.yaml
+  - bug-bounty-whatnot/application.yaml
   - cert-manager/application.yaml
   - ddclient/application.yaml
   - external-secrets/application.yaml
@@ -13,6 +14,5 @@ resources:
   - nginx-gateway-fabric/application.yaml
   - open-terminal/application.yaml
   - open-webui/application.yaml
-  - server-browser/application.yaml
   - vault/application.yaml
 

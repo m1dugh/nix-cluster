@@ -1,0 +1,40 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: bug-bounty-whatnot
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  sources:
+    - repoURL: ghcr.io/m1dugh/bug-bounty-box/charts
+      chart: bug-bounty-box
+      targetRevision: 0.1.13
+      helm:
+        releaseName: whatnot
+        valueFiles:
+          - $values/infrastructure/bug-bounty-whatnot/values.yaml
+    - repoURL: https://github.com/m1dugh/nix-cluster.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: bug-bounty
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    # The bug-bounty namespace is owned by Argo CD. The chart's terminal
+    # container adds NET_RAW (raw nmap/naabu scans) and its init step runs as
+    # root, both rejected by the `baseline`/`restricted` Pod Security levels, so
+    # the namespace is labelled `privileged`. (Pod Security is configured with
+    # namespace *labels*, not annotations.)
+    managedNamespaceMetadata:
+      labels:
+        pod-security.kubernetes.io/enforce: privileged
+        pod-security.kubernetes.io/audit: privileged
+        pod-security.kubernetes.io/warn: privileged
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
